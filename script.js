@@ -3,8 +3,27 @@
 const $ = s => document.querySelector(s);
 const ROUND_MS = 180000, KEY = 'croc-state', PKEY = 'croc-pref';
 const DICT = { ru: window.RU_WORDS, kz: window.KZ_WORDS };
-let S = null, tick = null, busy = false;
+let S = null, tick = null, busy = false, lastBeep = -1, actx = null;
 let pref = Object.assign({ lang: 'ru', diff: 'easy', t: ['', ''] }, JSON.parse(localStorage.getItem(PKEY) || '{}'));
+
+// ---------- Звук (Web Audio, без файлов — работает офлайн) ----------
+function unlockAudio() { // iOS разрешает звук только после касания пользователя
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!actx) actx = new AC();
+    if (actx.state === 'suspended') actx.resume();
+  } catch (_) {}
+}
+function beep(freq, dur, delay = 0, type = 'square', vol = 0.35) {
+  try {
+    if (!actx || actx.state !== 'running') return;
+    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + delay;
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.05);
+  } catch (_) {}
+}
 
 const save = () => S ? localStorage.setItem(KEY, JSON.stringify(S)) : localStorage.removeItem(KEY);
 const show = id => { document.querySelectorAll('.screen').forEach(e => e.classList.toggle('active', e.id === id)); };
@@ -65,13 +84,17 @@ function renderReady() {
 }
 function tickFn() {
   const left = Math.max(0, S.endAt - Date.now());
+  const sec = Math.ceil(left / 1000);
+  if (S.phase === 'round' && sec >= 1 && sec <= 5 && sec !== lastBeep) { lastBeep = sec; beep(880, 0.15); } // пик ×5
   $('#timer').textContent = fmt(left); $('#timer').classList.toggle('low', left < 30000);
-  if (left <= 0 && S.phase === 'round') { S.phase = 'final'; S.finalDone = false; S.msg = ''; save(); render(); }
+  if (left <= 0 && S.phase === 'round') { beep(440, 1.0); S.phase = 'final'; S.finalDone = false; S.msg = ''; save(); render(); }
 }
 function answer(d) {
   if (busy || !S || S.phase !== 'round' || Date.now() >= S.endAt) return false;
   busy = true; setTimeout(() => busy = false, 280);
   S.scores[S.turn] += d; nextWord(); save();
+  if (d > 0) { beep(660, 0.12, 0, 'sine', 0.4); beep(990, 0.18, 0.1, 'sine', 0.4); } // угадали: вверх «динь-динь»
+  else beep(200, 0.25, 0, 'sawtooth', 0.25);                                          // пропуск: низкий «бзз»
   $('#gScore').innerHTML = scoreHtml();
   const f = $('#flash'); f.className = 'flash ' + (d > 0 ? 'ok' : 'no'); f.textContent = d > 0 ? '✓' : '✕'; void f.offsetWidth; f.classList.add('show');
   $('#word').textContent = curWord();
@@ -109,7 +132,7 @@ function resolveFinal(k) {
 // ---------- Кнопки ----------
 $('#btnStart').onclick = () => { renderSetup(); show('setup'); };
 $('#btnGo').onclick = startGame;
-$('#btnRound').onclick = () => { S.phase = 'round'; S.startScore = S.scores[S.turn]; S.endAt = Date.now() + ROUND_MS; save(); render(); };
+$('#btnRound').onclick = () => { unlockAudio(); lastBeep = -1; S.phase = 'round'; S.startScore = S.scores[S.turn]; S.endAt = Date.now() + ROUND_MS; save(); render(); };
 $('#btnOk').onclick = () => answer(1);
 $('#btnSkip').onclick = () => answer(-1);
 $('#btnGuessed').onclick = () => { $('#mt0').textContent = S.names[0]; $('#mt1').textContent = S.names[1]; modal('#mTeam', true); };
@@ -124,6 +147,7 @@ $('#btnHome').onclick = () => { S = null; save(); render(); };
 // ---------- Защита и запуск ----------
 window.addEventListener('beforeunload', e => { if (S && S.phase !== 'results') { e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('touchmove', e => { if (e.target.closest('.scroll,.box')) return; e.preventDefault(); }, { passive: false });
+document.addEventListener('pointerdown', unlockAudio);
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S && S.phase === 'round') tickFn(); });
 try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (_) { S = null; }
