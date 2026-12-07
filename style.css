@@ -31,6 +31,7 @@ input:focus{outline:0;border-color:var(--o)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9;padding:0 12px calc(env(safe-area-inset-bottom) + 12px)}
 .modal.open{display:flex}.box{background:#fff;border-radius:28px;padding:22px;width:100%;max-width:480px;display:flex;flex-direction:column;gap:10px;max-height:85vh;overflow-y:auto}
 .box h2{margin:0 0 6px;text-align:center}.box p{text-align:center;color:#777;margin:0}.box ol{padding-left:22px;line-height:1.6;margin:0 0 8px;font-size:16px}
+.rtitle{font-weight:800;letter-spacing:.06em;color:var(--t)}.strong{color:var(--t);font-weight:700;font-size:19px}.res small{color:#777;font-size:14px}
 .res{display:flex;gap:12px;width:100%;margin-top:12px}.res div{flex:1;background:var(--g);border-radius:20px;padding:20px 8px;display:flex;flex-direction:column;gap:6px}
 .res b{font-size:17px;word-break:break-word}.res span{font-size:48px;font-weight:800;color:var(--o)}
 @media (min-width:600px){.screen{max-width:480px;margin:0 auto;border-left:1px solid #eee;border-right:1px solid #eee}}
