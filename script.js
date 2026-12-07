@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const $ = s => document.querySelector(s);
-const ROUND_MS = 300000, KEY = 'croc-state', PKEY = 'croc-pref';
+const ROUND_MS = 180000, KEY = 'croc-state', PKEY = 'croc-pref';
 const DICT = { ru: window.RU_WORDS, kz: window.KZ_WORDS };
 let S = null, tick = null, busy = false;
 let pref = Object.assign({ lang: 'ru', diff: 'easy', t: ['', ''] }, JSON.parse(localStorage.getItem(PKEY) || '{}'));
@@ -30,7 +30,7 @@ function startGame() {
   pref.t = [$('#team1').value.trim(), $('#team2').value.trim()];
   localStorage.setItem(PKEY, JSON.stringify(pref));
   S = { phase: 'ready', lang: pref.lang, diff: pref.diff, names: [pref.t[0] || 'Команда 1', pref.t[1] || 'Команда 2'],
-        scores: [0, 0], turn: 0, deck: shuffle(DICT[pref.lang][pref.diff]), i: 0, endAt: 0, finalDone: false, msg: '' };
+        scores: [0, 0], roundPts: [null, null], startScore: 0, turn: 0, deck: shuffle(DICT[pref.lang][pref.diff]), i: 0, endAt: 0, finalDone: false, msg: '' };
   save(); render();
 }
 
@@ -39,7 +39,7 @@ function render() {
   clearInterval(tick);
   if (!S) { show('home'); return; }
   if (S.phase === 'ready') {
-    $('#readyTeam').textContent = S.names[S.turn]; $('#readyScore').innerHTML = scoreHtml(); show('ready');
+    renderReady(); show('ready');
   } else if (S.phase === 'round') {
     show('game'); $('#gTeam').textContent = S.names[S.turn]; $('#gScore').innerHTML = scoreHtml(); $('#word').textContent = curWord();
     tickFn(); tick = setInterval(tickFn, 250);
@@ -51,6 +51,17 @@ function render() {
     $('#winner').textContent = a === b ? 'Ничья!' : '🏆 ' + S.names[a > b ? 0 : 1];
     $('#r1n').textContent = S.names[0]; $('#r1s').textContent = a; $('#r2n').textContent = S.names[1]; $('#r2s').textContent = b;
   }
+}
+function renderReady() {
+  const rp = S.roundPts || [null, null], n = S.names, played = rp[0] !== null || rp[1] !== null;
+  $('#rdTitle').textContent = played ? 'РЕЗУЛЬТАТЫ РАУНДА' : 'ГОТОВЫ?';
+  $('#rdCards').innerHTML = n.map((name, i) => `<div><b>${esc(name)}</b><span>${S.scores[i]}</span><small>очков всего</small></div>`).join('');
+  let win = '';
+  if (rp[0] !== null && rp[1] !== null) win = rp[0] === rp[1] ? 'Предыдущий раунд: ничья' : `Предыдущий раунд выиграла команда «${n[rp[0] > rp[1] ? 0 : 1]}»`;
+  else if (played) { const k = rp[0] !== null ? 0 : 1; win = `В раунде «${n[k]}» набрала ${rp[k]} оч.`; }
+  $('#rdWin').textContent = win;
+  $('#rdNext').textContent = `Раунд ${S.turn + 1} — играет «${n[S.turn]}»`;
+  $('#btnRound').textContent = played ? 'НАЧАТЬ СЛЕДУЮЩИЙ РАУНД' : 'НАЧАТЬ РАУНД';
 }
 function tickFn() {
   const left = Math.max(0, S.endAt - Date.now());
@@ -84,6 +95,8 @@ function resolveFinal(k) {
   if (!S || S.phase !== 'final' || S.finalDone) return;
   S.finalDone = true; modal('#mTeam', false);
   if (k >= 0) { S.scores[k]++; S.msg = `+1 балл: ${S.names[k]}!`; } else S.msg = 'Никто не угадал';
+  if (!S.roundPts) S.roundPts = [null, null];
+  S.roundPts[S.turn] = S.scores[S.turn] - S.startScore; // очки за раунд команды, играющей сейчас
   save(); render();
   setTimeout(() => {
     if (!S || S.phase !== 'final') return;
@@ -96,7 +109,7 @@ function resolveFinal(k) {
 // ---------- Кнопки ----------
 $('#btnStart').onclick = () => { renderSetup(); show('setup'); };
 $('#btnGo').onclick = startGame;
-$('#btnRound').onclick = () => { S.phase = 'round'; S.endAt = Date.now() + ROUND_MS; save(); render(); };
+$('#btnRound').onclick = () => { S.phase = 'round'; S.startScore = S.scores[S.turn]; S.endAt = Date.now() + ROUND_MS; save(); render(); };
 $('#btnOk').onclick = () => answer(1);
 $('#btnSkip').onclick = () => answer(-1);
 $('#btnGuessed').onclick = () => { $('#mt0').textContent = S.names[0]; $('#mt1').textContent = S.names[1]; modal('#mTeam', true); };
