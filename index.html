@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#ff7a00">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Крокодил">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+<title>Крокодил</title>
+</head>
+<body>
+<section id="home" class="screen active">
+  <div class="center"><div class="logo">🐊</div><h1>Крокодил</h1><p class="sub">Объясни слово — не называя его</p></div>
+  <div class="bottom">
+    <button class="btn primary" id="btnStart">НАЧАТЬ ИГРУ</button>
+    <button class="btn" id="btnRules">Правила игры</button>
+  </div>
+</section>
+
+<section id="setup" class="screen">
+  <div class="top"><button class="back" data-go="home">‹ Назад</button></div>
+  <div class="scroll">
+    <h2>Язык</h2>
+    <div class="seg" id="langSeg"><button data-v="kz">🇰🇿 Қазақша</button><button data-v="ru">🇷🇺 Русский</button></div>
+    <h2>Сложность</h2>
+    <div class="seg" id="diffSeg"><button data-v="easy">Лёгкий</button><button data-v="medium">Средний</button><button data-v="hard">Сложный</button></div>
+    <h2>Команды</h2>
+    <input id="team1" maxlength="20" placeholder="Команда 1" autocomplete="off">
+    <input id="team2" maxlength="20" placeholder="Команда 2" autocomplete="off">
+  </div>
+  <div class="bottom"><button class="btn primary" id="btnGo">ИГРАТЬ</button></div>
+</section>
+
+<section id="ready" class="screen">
+  <div class="center"><p class="sub">Следующий раунд</p><h1 id="readyTeam"></h1><p class="sub">Один игрок объясняет слова, остальные угадывают.<br>5 минут.</p><div class="scoreline" id="readyScore"></div></div>
+  <div class="bottom"><button class="btn primary" id="btnRound">НАЧАТЬ РАУНД</button></div>
+</section>
+
+<section id="game" class="screen">
+  <div class="top between"><div class="gteam" id="gTeam"></div><div class="timer" id="timer">05:00</div><button class="back" id="btnQuit">✕</button></div>
+  <div class="scoreline" id="gScore"></div>
+  <div class="stage"><div class="card" id="card"><span id="word"></span><div class="flash" id="flash"></div></div></div>
+  <p class="hint">Объясняйте, не называя слово и его части.<br>Свайп ↑ — угадали · Свайп ↓ — пропуск</p>
+  <div class="bottom row"><button class="btn bad" id="btnSkip">Пропустить −1</button><button class="btn good" id="btnOk">Угадали +1</button></div>
+</section>
+
+<section id="final" class="screen">
+  <div class="center"><p class="sub">Время вышло! Последнее слово — для обеих команд</p><div class="card static"><span id="finalWord"></span></div><div class="scoreline" id="fScore"></div><p class="sub" id="fMsg"></p></div>
+  <div class="bottom"><button class="btn primary" id="btnGuessed">Кто-то угадал</button><button class="btn" id="btnNobody">Никто не угадал</button></div>
+</section>
+
+<section id="results" class="screen">
+  <div class="center"><p class="sub">Игра окончена</p><h1 id="winner"></h1>
+    <div class="res"><div><b id="r1n"></b><span id="r1s"></span></div><div><b id="r2n"></b><span id="r2s"></span></div></div></div>
+  <div class="bottom"><button class="btn primary" id="btnAgain">Играть снова</button><button class="btn" id="btnHome">На главную</button></div>
+</section>
+
+<div class="modal" id="mTeam"><div class="box"><h2>Какая команда отгадала слово?</h2><button class="btn primary" id="mt0"></button><button class="btn primary" id="mt1"></button><button class="btn" id="mtX">Отмена</button></div></div>
+<div class="modal" id="mQuit"><div class="box"><h2>Выйти из игры?</h2><p>Прогресс будет потерян.</p><button class="btn bad" id="qYes">Выйти</button><button class="btn" id="qNo">Продолжить игру</button></div></div>
+<div class="modal" id="mRules"><div class="box"><h2>Правила игры</h2><ol>
+<li>Две команды играют по очереди.</li><li>Каждый раунд длится 5 минут.</li><li>Один игрок объясняет слово своей команде.</li><li>Нельзя произносить слово или его части.</li><li>Свайп вверх — правильный ответ (+1).</li><li>Свайп вниз — пропуск (−1).</li><li>После окончания времени обе команды могут отгадать последнее слово.</li><li>Побеждает команда с большим количеством очков.</li></ol><button class="btn primary" id="rClose">Понятно</button></div></div>
+
+<script src="data/ru-words.js"></script>
+<script src="data/kz-words.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
